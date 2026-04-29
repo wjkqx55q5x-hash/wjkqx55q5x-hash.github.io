@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Barcode Generator</title>
+    <!-- JsBarcode Library -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #28a745;
+            --info: #17a2b8;
+            --bg: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 { text-align: center; color: #333; margin-bottom: 25px; }
+
+        .form-group { margin-bottom: 15px; }
+
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #666; }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .btn-download { background-color: var(--success); }
+        .btn-print { background-color: var(--info); }
+
+        .barcode-area {
+            background: #fff;
+            border: 2px dashed #ddd;
+            margin-top: 25px;
+            padding: 20px;
+            text-align: center;
+            min-height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #barcode { max-width: 100%; height: auto; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Barcode Generator</h2>
+    
+    <div class="form-group">
+        <label>Text to Encode</label>
+        <input type="text" id="text" placeholder="e.g. 12345678" value="HELLO-123">
+    </div>
+
+    <div class="form-group">
+        <label>Format</label>
+        <select id="format">
+            <option value="CODE128">CODE128 (General)</option>
+            <option value="CODE39">CODE39</option>
+            <option value="EAN13">EAN13 (13 Numbers)</option>
+            <option value="UPC">UPC (12 Numbers)</option>
+        </select>
+    </div>
+
+    <div class="button-grid">
+        <button class="btn-download" onclick="downloadBarcode()">Download PNG</button>
+        <button class="btn-print" onclick="printBarcode()">Print Code</button>
+    </div>
+
+    <div class="barcode-area">
+        <svg id="barcode"></svg>
+    </div>
+</div>
+
+<script>
+    // 1. Core function to generate barcode
+    function generateBarcode() {
+        const text = document.getElementById("text").value;
+        const format = document.getElementById("format").value;
+
+        if (!text) return;
+
+        try {
+            JsBarcode("#barcode", text, {
+                format: format,
+                lineColor: "#000",
+                width: 2,
+                height: 80,
+                displayValue: true
+            });
+        } catch (e) {
+            // Silently fail while typing if input is invalid for format
+            console.log("Invalid input for this format");
+        }
+    }
+
+    // 2. Download Functionality (SVG -> Canvas -> PNG)
+    function downloadBarcode() {
+        const svg = document.getElementById("barcode");
+        const svgData = new XMLSerializer().serializeToString(svg);
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const img = new Image();
+
+        img.onload = function() {
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.fillStyle = "white"; // Add white background
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            
+            const pngUrl = canvas.toDataURL("image/png");
+            const downloadLink = document.createElement("a");
+            downloadLink.href = pngUrl;
+            downloadLink.download = "barcode.png";
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        };
+        img.src = "data:image/svg+xml;base64," + btoa(svgData);
+    }
+
+    // 3. Print Functionality
+    function printBarcode() {
+        const content = document.getElementById("barcode").outerHTML;
+        const printWindow = window.open('', '', 'height=500,width=800');
+        printWindow.document.write('<html><head><title>Print Barcode</title></head><body>');
+        printWindow.document.write('<div style="display:flex; justify-content:center; align-items:center; height:100vh;">' + content + '</div>');
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => { printWindow.print(); printWindow.close(); }, 250);
+    }
+
+    // 4. Event Listeners for Live Updates
+    document.getElementById("text").addEventListener("input", generateBarcode);
+    document.getElementById("format").addEventListener("change", generateBarcode);
+
+    // Run once on load
+    window.onload = generateBarcode;
+</script>
+
+</body>
+</html>
